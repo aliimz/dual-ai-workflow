@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dual AI Workflow</title>
+  <meta
+    name="description"
+    content="A single-file cinematic terminal page showing Claude Sonnet 4.6 and Codex gpt-5.4 running together inside Claude Code."
+  >
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap"
+    rel="stylesheet"
+  >
+  <style>
+    :root {
+      --bg-0: #02050d;
+      --bg-1: #08111f;
+      --panel: rgba(8, 14, 28, 0.82);
+      --panel-strong: rgba(10, 18, 34, 0.95);
+      --line: rgba(153, 188, 255, 0.16);
+      --line-strong: rgba(128, 255, 207, 0.34);
+      --text: #eef7ff;
+      --muted: #91a4be;
+      --green: #58ffb2;
+      --blue: #57b8ff;
+      --purple: #c06dff;
+      --green-soft: rgba(88, 255, 178, 0.18);
+      --blue-soft: rgba(87, 184, 255, 0.18);
+      --purple-soft: rgba(192, 109, 255, 0.18);
+      --shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
+      --radius-lg: 28px;
+      --radius-md: 20px;
+      --radius-sm: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      font-family: "Space Grotesk", sans-serif;
+      background:
+        radial-gradient(circle at 14% 18%, rgba(88, 255, 178, 0.16), transparent 24%),
+        radial-gradient(circle at 82% 12%, rgba(87, 184, 255, 0.24), transparent 26%),
+        radial-gradient(circle at 68% 72%, rgba(192, 109, 255, 0.2), transparent 28%),
+        linear-gradient(145deg, #030711 0%, #060c16 38%, #0a1325 100%);
+      overflow-x: hidden;
+    }
+
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    body::before {
+      background:
+        linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+      background-size: 56px 56px;
+      mask-image: radial-gradient(circle at center, black 35%, transparent 95%);
+      opacity: 0.5;
+    }
+
+    body::after {
+      background:
+        radial-gradient(circle at 50% 10%, rgba(255, 255, 255, 0.12) 0, transparent 45%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.045), transparent 20%, transparent 80%, rgba(255, 255, 255, 0.02));
+      mix-blend-mode: screen;
+      opacity: 0.45;
+    }
+
+    .orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(16px);
+      opacity: 0.7;
+      pointer-events: none;
+      z-index: -1;
+      animation: drift 16s ease-in-out infinite;
+    }
+
+    .orb-a {
+      width: 320px;
+      height: 320px;
+      top: 8%;
+      left: -80px;
+      background: radial-gradient(circle, rgba(88, 255, 178, 0.34), transparent 62%);
+    }
+
+    .orb-b {
+      width: 380px;
+      height: 380px;
+      top: 22%;
+      right: -120px;
+      background: radial-gradient(circle, rgba(87, 184, 255, 0.26), transparent 64%);
+      animation-delay: -6s;
+    }
+
+    .orb-c {
+      width: 420px;
+      height: 420px;
+      bottom: -120px;
+      left: 38%;
+      background: radial-gradient(circle, rgba(192, 109, 255, 0.24), transparent 66%);
+      animation-delay: -10s;
+    }
+
+    main {
+      width: min(1240px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 36px 0 64px;
+    }
+
+    .hero-shell {
+      position: relative;
+      padding: 32px;
+      border: 1px solid rgba(146, 184, 255, 0.12);
+      border-radius: 34px;
+      background:
+        linear-gradient(180deg, rgba(13, 21, 40, 0.88), rgba(5, 10, 20, 0.92)),
+        linear-gradient(135deg, rgba(88, 255, 178, 0.1), transparent 35%, rgba(87, 184, 255, 0.12) 70%, rgba(192, 109, 255, 0.12));
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      isolation: isolate;
+    }
+
+    .hero-shell::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.06), transparent),
+        radial-gradient(circle at 18% 18%, rgba(88, 255, 178, 0.12), transparent 32%);
+      opacity: 0.7;
+      animation: sheen 12s linear infinite;
+      pointer-events: none;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .dots {
+      display: flex;
+      gap: 8px;
+    }
+
+    .dots span {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      display: block;
+      box-shadow: 0 0 12px currentColor;
+    }
+
+    .dots span:nth-child(1) { color: #ff6b86; background: currentColor; }
+    .dots span:nth-child(2) { color: #ffd569; background: currentColor; }
+    .dots span:nth-child(3) { color: #58ffb2; background: currentColor; }
+
+    .session-pill,
+    .mini-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border: 1px solid rgba(117, 168, 255, 0.18);
+      border-radius: 999px;
+      background: rgba(8, 14, 30, 0.62);
+      color: var(--muted);
+      font-size: 0.88rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      backdrop-filter: blur(20px);
+    }
+
+    .session-pill .pulse,
+    .status-pulse {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 18px var(--green);
+      animation: blink 1.6s ease-in-out infinite;
+      flex: 0 0 auto;
+    }
+
+    .hero-copy {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.8fr);
+      gap: 30px;
+      align-items: end;
+      margin-bottom: 28px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(88, 255, 178, 0.24);
+      background: rgba(88, 255, 178, 0.08);
+      color: #bafcdc;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.8rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      margin: 0;
+      max-width: 13ch;
+      font-size: clamp(2.8rem, 7vw, 5.8rem);
+      line-height: 0.95;
+      letter-spacing: -0.05em;
+    }
+
+    .headline-gradient {
+      background: linear-gradient(90deg, #ffffff 0%, #8df7ff 34%, #7effc5 58%, #d09bff 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 0 20px rgba(87, 184, 255, 0.18));
+    }
+
+    .headline-wrap {
+      display: inline-block;
+      position: relative;
+    }
+
+    .headline-wrap::after {
+      content: "";
+      position: absolute;
+      top: 12%;
+      right: -0.18em;
+      width: 0.08em;
+      height: 0.82em;
+      background: linear-gradient(180deg, var(--green), var(--blue), var(--purple));
+      box-shadow: 0 0 18px var(--green);
+      animation: caret 0.95s steps(1) infinite;
+    }
+
+    .subtitle {
+      margin: 22px 0 0;
+      max-width: 60ch;
+      color: #cdd9e8;
+      font-size: clamp(1rem, 1.8vw, 1.15rem);
+      line-height: 1.7;
+    }
+
+    .hero-side {
+      display: grid;
+      gap: 14px;
+    }
+
+    .glass-card {
+      position: relative;
+      padding: 18px 18px 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid rgba(146, 184, 255, 0.14);
+      background: rgba(7, 13, 25, 0.68);
+      backdrop-filter: blur(18px);
+      overflow: hidden;
+    }
+
+    .glass-card::before {
+      content: "";
+      position: absolute;
+      inset: auto -30% -60% auto;
+      width: 180px;
+      height: 180px;
+      background: radial-gradient(circle, rgba(87, 184, 255, 0.22), transparent 64%);
+      pointer-events: none;
+    }
+
+    .glass-card strong {
+      display: block;
+      font-size: 1.05rem;
+      letter-spacing: -0.02em;
+    }
+
+    .glass-card p {
+      margin: 10px 0 0;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .mini-stack {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .mini-pill {
+      color: #d7e3f4;
+      text-transform: none;
+      letter-spacing: 0;
+      font-size: 0.92rem;
+    }
+
+    .terminal-stage {
+      position: relative;
+      margin-top: 12px;
+      padding: 22px;
+      border-radius: 30px;
+      border: 1px solid rgba(115, 165, 255, 0.16);
+      background:
+        linear-gradient(180deg, rgba(10, 17, 32, 0.94), rgba(5, 10, 20, 0.98)),
+        linear-gradient(135deg, rgba(88, 255, 178, 0.06), rgba(87, 184, 255, 0.04) 45%, rgba(192, 109, 255, 0.08));
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.05),
+        0 24px 80px rgba(1, 3, 9, 0.6),
+        0 0 0 1px rgba(255, 255, 255, 0.02);
+      overflow: hidden;
+    }
+
+    .terminal-stage::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 18%, transparent 82%, rgba(255, 255, 255, 0.02)),
+        repeating-linear-gradient(
+          180deg,
+          rgba(255, 255, 255, 0.04) 0,
+          rgba(255, 255, 255, 0.04) 1px,
+          transparent 1px,
+          transparent 4px
+        );
+      opacity: 0.22;
+      pointer-events: none;
+    }
+
+    .terminal-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 0 2px 18px;
+    }
+
+    .terminal-title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .terminal-title strong {
+      font-size: 1.02rem;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    .terminal-command {
+      font-family: "JetBrains Mono", monospace;
+      color: #b4c9df;
+      font-size: 0.92rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sync-strip {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding: 14px 18px;
+      border-radius: 18px;
+      border: 1px solid rgba(115, 165, 255, 0.14);
+      background: rgba(5, 11, 22, 0.72);
+      overflow: hidden;
+    }
+
+    .sync-strip::after {
+      content: "";
+      position: absolute;
+      left: -20%;
+      top: 0;
+      bottom: 0;
+      width: 30%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent);
+      animation: syncSweep 4.2s linear infinite;
+    }
+
+    .sync-label {
+      font-family: "JetBrains Mono", monospace;
+      color: #cde0f3;
+      font-size: 0.88rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .sync-meter {
+      flex: 1 1 auto;
+      min-width: 120px;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .sync-meter span {
+      display: block;
+      width: 72%;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--green), var(--blue), var(--purple));
+      box-shadow: 0 0 20px rgba(87, 184, 255, 0.46);
+      animation: meterPulse 2.8s ease-in-out infinite;
+    }
+
+    .split-screen {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    .ai-panel {
+      position: relative;
+      border-radius: 24px;
+      border: 1px solid rgba(146, 184, 255, 0.14);
+      background:
+        linear-gradient(180deg, rgba(9, 15, 28, 0.98), rgba(4, 8, 17, 0.96)),
+        linear-gradient(135deg, rgba(88, 255, 178, 0.05), rgba(87, 184, 255, 0.06), rgba(192, 109, 255, 0.07));
+      overflow: hidden;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+
+    .ai-panel::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1px;
+      background: linear-gradient(135deg, rgba(88, 255, 178, 0.36), transparent 40%, rgba(87, 184, 255, 0.26), rgba(192, 109, 255, 0.34));
+      -webkit-mask:
+        linear-gradient(#fff 0 0) content-box,
+        linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      opacity: 0.6;
+      pointer-events: none;
+    }
+
+    .panel-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 18px 18px 14px;
+      border-bottom: 1px solid rgba(146, 184, 255, 0.08);
+      background: rgba(255, 255, 255, 0.015);
+    }
+
+    .panel-id {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .panel-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      font-family: "JetBrains Mono", monospace;
+      font-weight: 700;
+      color: white;
+      text-shadow: 0 0 16px rgba(255, 255, 255, 0.22);
+      box-shadow: 0 0 22px rgba(87, 184, 255, 0.26);
+    }
+
+    .panel-icon.claude {
+      background: linear-gradient(135deg, #34f5b6, #1b7458);
+    }
+
+    .panel-icon.codex {
+      background: linear-gradient(135deg, #63c8ff, #6f3fff);
+    }
+
+    .panel-name {
+      min-width: 0;
+    }
+
+    .panel-name strong {
+      display: block;
+      font-size: 1.02rem;
+      letter-spacing: -0.02em;
+    }
+
+    .panel-name span {
+      display: block;
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .analysis-tag {
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.78rem;
+      color: #e6f5ff;
+      border: 1px solid rgba(146, 184, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05);
+      white-space: nowrap;
+    }
+
+    .panel-body {
+      padding: 16px 18px 18px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .code-card {
+      position: relative;
+      padding: 14px 14px 14px 52px;
+      border-radius: 18px;
+      border: 1px solid rgba(146, 184, 255, 0.1);
+      background: rgba(6, 11, 20, 0.92);
+      overflow: hidden;
+    }
+
+    .code-card::before {
+      content: "src/pipeline/build.ts";
+      position: absolute;
+      top: 12px;
+      left: 14px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.72rem;
+      color: #8ca6c7;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    .code-block {
+      margin: 18px 0 0;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.84rem;
+      line-height: 1.7;
+      color: #e3eef8;
+    }
+
+    .code-line {
+      position: relative;
+      display: grid;
+      grid-template-columns: 28px 1fr;
+      gap: 12px;
+      padding: 0 0 0 0;
+      color: #b7c6d8;
+      transition: color 0.25s ease, transform 0.25s ease;
+    }
+
+    .code-line .ln {
+      color: #5d7594;
+      text-align: right;
+      user-select: none;
+    }
+
+    .code-line.active {
+      color: #eff7ff;
+      transform: translateX(4px);
+    }
+
+    .code-line.active::after {
+      content: "";
+      position: absolute;
+      left: -12px;
+      right: -12px;
+      top: 2px;
+      bottom: 2px;
+      border-radius: 10px;
+      background: linear-gradient(90deg, rgba(88, 255, 178, 0.14), rgba(87, 184, 255, 0.08), transparent 80%);
+      box-shadow: inset 0 0 0 1px rgba(88, 255, 178, 0.12);
+      z-index: -1;
+    }
+
+    .code-line.active .ln {
+      color: var(--green);
+    }
+
+    .kw { color: #7fd4ff; }
+    .fn { color: #caa9ff; }
+    .str { color: #89ffc7; }
+    .cm { color: #6e86a4; }
+
+    .live-caption {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.78rem;
+      color: #a4b7d1;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .live-caption .status-pulse {
+      width: 8px;
+      height: 8px;
+      margin-right: 8px;
+    }
+
+    .stream {
+      min-height: 272px;
+      max-height: 272px;
+      overflow: hidden;
+      padding: 14px;
+      border-radius: 18px;
+      border: 1px solid rgba(146, 184, 255, 0.1);
+      background:
+        linear-gradient(180deg, rgba(8, 14, 24, 0.96), rgba(6, 10, 18, 0.96)),
+        radial-gradient(circle at top right, rgba(88, 255, 178, 0.08), transparent 30%);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.85rem;
+      line-height: 1.65;
+      position: relative;
+    }
+
+    .stream::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 64px;
+      background: linear-gradient(180deg, transparent, rgba(6, 10, 18, 0.96));
+      pointer-events: none;
+    }
+
+    .terminal-line {
+      display: grid;
+      grid-template-columns: auto auto 1fr;
+      gap: 10px;
+      align-items: start;
+      color: #dce8f3;
+      padding-bottom: 6px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .terminal-line .stamp {
+      color: #6f86a2;
+    }
+
+    .terminal-line .prompt {
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .terminal-line.claude .prompt {
+      color: #78ffd0;
+    }
+
+    .terminal-line.codex .prompt {
+      color: #8ec6ff;
+    }
+
+    .terminal-line.system {
+      color: #aabbd0;
+    }
+
+    .terminal-line .cursor {
+      display: inline-block;
+      width: 0.68ch;
+      margin-left: 2px;
+      color: white;
+      animation: caret 0.95s steps(1) infinite;
+    }
+
+    .panel-footer {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(146, 184, 255, 0.12);
+      background: rgba(255, 255, 255, 0.04);
+      color: #d6e3f2;
+      font-size: 0.84rem;
+    }
+
+    .chip::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 10px currentColor;
+    }
+
+    .chip.green { color: #8fffd0; }
+    .chip.blue { color: #93cbff; }
+    .chip.purple { color: #d0a9ff; }
+
+    .section-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 20px;
+      margin-top: 22px;
+    }
+
+    .workflow-card,
+    .stats-card {
+      position: relative;
+      padding: 24px;
+      border-radius: 26px;
+      border: 1px solid rgba(146, 184, 255, 0.14);
+      background:
+        linear-gradient(180deg, rgba(9, 14, 27, 0.9), rgba(6, 10, 18, 0.92));
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      overflow: hidden;
+    }
+
+    .section-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+      color: #cfe0f2;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.8rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .workflow-track {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      align-items: stretch;
+      margin-top: 8px;
+    }
+
+    .flow-string {
+      margin: 0 0 18px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      border: 1px solid rgba(146, 184, 255, 0.12);
+      background: rgba(255, 255, 255, 0.035);
+      color: #dce8f3;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.84rem;
+      line-height: 1.6;
+    }
+
+    .flow-node {
+      position: relative;
+      padding: 18px 16px;
+      border-radius: 20px;
+      border: 1px solid rgba(146, 184, 255, 0.14);
+      background: rgba(8, 13, 24, 0.78);
+      min-height: 132px;
+      display: grid;
+      align-content: center;
+      gap: 10px;
+      justify-items: start;
+    }
+
+    .flow-node::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      right: -14px;
+      width: 12px;
+      height: 12px;
+      border-top: 2px solid rgba(255, 255, 255, 0.26);
+      border-right: 2px solid rgba(255, 255, 255, 0.26);
+      transform: translateY(-50%) rotate(45deg);
+      opacity: 0.9;
+    }
+
+    .flow-node:last-child::after {
+      display: none;
+    }
+
+    .flow-node strong {
+      font-size: 1.06rem;
+      letter-spacing: -0.02em;
+    }
+
+    .flow-node p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.55;
+      font-size: 0.96rem;
+    }
+
+    .flow-node.user {
+      background: linear-gradient(180deg, rgba(19, 34, 28, 0.9), rgba(8, 15, 12, 0.88));
+    }
+
+    .flow-node.terminal {
+      background: linear-gradient(180deg, rgba(12, 23, 43, 0.9), rgba(9, 15, 28, 0.88));
+    }
+
+    .flow-node.output {
+      background: linear-gradient(180deg, rgba(26, 15, 42, 0.9), rgba(13, 9, 22, 0.88));
+    }
+
+    .dual-stack {
+      display: grid;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .dual-model {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.92rem;
+      color: #eaf4ff;
+      border: 1px solid rgba(146, 184, 255, 0.12);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .dual-model span {
+      color: #93a9c6;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .stats-card {
+      display: grid;
+      gap: 14px;
+      align-content: start;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .stat {
+      position: relative;
+      padding: 18px 16px;
+      border-radius: 20px;
+      border: 1px solid rgba(146, 184, 255, 0.12);
+      background: rgba(255, 255, 255, 0.035);
+      overflow: hidden;
+    }
+
+    .stat::before {
+      content: "";
+      position: absolute;
+      inset: auto auto -32px -22px;
+      width: 100px;
+      height: 100px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(87, 184, 255, 0.2), transparent 72%);
+      pointer-events: none;
+    }
+
+    .stat-value {
+      display: block;
+      margin-bottom: 8px;
+      font-size: clamp(1.8rem, 4vw, 2.6rem);
+      line-height: 1;
+      letter-spacing: -0.05em;
+      font-weight: 700;
+      background: linear-gradient(90deg, #ffffff, #8df7ff, #7effc5, #d09bff);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .stat-label {
+      color: #dce7f3;
+      font-size: 0.96rem;
+    }
+
+    .stat-note {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.6;
+      font-size: 0.94rem;
+    }
+
+    .bottom-note {
+      margin-top: 18px;
+      padding-top: 18px;
+      border-top: 1px solid rgba(146, 184, 255, 0.1);
+      color: #cfe0f2;
+      font-size: 0.95rem;
+      line-height: 1.7;
+    }
+
+    .bottom-note strong {
+      color: white;
+    }
+
+    .footer-line {
+      margin-top: 18px;
+      color: #92a7c3;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.82rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.9); }
+    }
+
+    @keyframes caret {
+      0%, 48% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+
+    @keyframes drift {
+      0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+      50% { transform: translate3d(0, 22px, 0) scale(1.08); }
+    }
+
+    @keyframes sheen {
+      0% { transform: translateX(-20%); }
+      100% { transform: translateX(20%); }
+    }
+
+    @keyframes syncSweep {
+      0% { transform: translateX(-120%); }
+      100% { transform: translateX(420%); }
+    }
+
+    @keyframes meterPulse {
+      0%, 100% { width: 72%; filter: saturate(1); }
+      50% { width: 80%; filter: saturate(1.15); }
+    }
+
+    @media (max-width: 1080px) {
+      .hero-copy,
+      .section-grid {
+        grid-template-columns: 1fr;
+      }
+
+      h1 {
+        max-width: none;
+      }
+
+      .workflow-track {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .flow-node:nth-child(2)::after {
+        display: none;
+      }
+    }
+
+    @media (max-width: 860px) {
+      main {
+        width: min(100% - 20px, 1240px);
+        padding-top: 20px;
+      }
+
+      .hero-shell {
+        padding: 20px;
+      }
+
+      .split-screen,
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .terminal-top,
+      .sync-strip,
+      .footer-line {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .sync-meter {
+        width: 100%;
+      }
+    }
+
+    @media (max-width: 620px) {
+      .topbar {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .workflow-track {
+        grid-template-columns: 1fr;
+      }
+
+      .flow-node::after {
+        display: none;
+      }
+
+      .panel-top {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .analysis-tag {
+        white-space: normal;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+
+      html {
+        scroll-behavior: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="orb orb-a"></div>
+  <div class="orb orb-b"></div>
+  <div class="orb orb-c"></div>
+
+  <main>
+    <section class="hero-shell">
+      <div class="topbar">
+        <div class="dots" aria-hidden="true">
+          <span></span>
+          <span></span>
+          <span></span>
+        </div>
+        <div class="session-pill">
+          <span class="pulse"></span>
+          Claude Code Terminal Session · Live Multi-Model Pairing
+        </div>
+      </div>
+
+      <div class="hero-copy">
+        <div>
+          <div class="eyebrow">Frontier Workflow · Single Session · Shared Context</div>
+          <h1>
+            <span class="headline-wrap">
+              <span class="headline-gradient">TWO frontier AI models simultaneously in my terminal 🚀</span>
+            </span>
+          </h1>
+          <p class="subtitle">
+            Claude Sonnet 4.6 and Codex gpt-5.4 are reviewing the same code inside one Claude Code workflow:
+            one model pushes deep analysis, the other pressure-tests implementation details, and the terminal
+            turns both streams into one sharper output.
+          </p>
+        </div>
+
+        <div class="hero-side">
+          <article class="glass-card">
+            <strong>What makes it screenshot-worthy</strong>
+            <p>
+              Split-screen parallel reasoning, terminal-grade motion, neon edge glow, and a clean narrative from prompt
+              to merged result in one frame.
+            </p>
+          </article>
+          <div class="mini-stack">
+            <div class="mini-pill"><span class="status-pulse"></span>Claude Sonnet 4.6</div>
+            <div class="mini-pill"><span class="status-pulse"></span>Codex gpt-5.4</div>
+            <div class="mini-pill"><span class="status-pulse"></span>Claude Code</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="terminal-stage">
+        <div class="terminal-top">
+          <div class="terminal-title">
+            <div class="session-pill">
+              <span class="pulse"></span>
+              Terminal / Repo Context
+            </div>
+            <div class="terminal-command">$ claude-code --session dual-ai --attach "Claude Sonnet 4.6,Codex gpt-5.4"</div>
+          </div>
+          <div class="analysis-tag">Parallel analysis · same file · same repo · same moment</div>
+        </div>
+
+        <div class="sync-strip">
+          <div class="sync-label">Shared Context Sync</div>
+          <div class="sync-meter" aria-hidden="true"><span></span></div>
+          <div class="sync-label">Claude Code coordinating both models</div>
+        </div>
+
+        <div class="split-screen">
+          <article class="ai-panel">
+            <div class="panel-top">
+              <div class="panel-id">
+                <div class="panel-icon claude">CL</div>
+                <div class="panel-name">
+                  <strong>Claude Sonnet 4.6</strong>
+                  <span>Analyzing architecture, failure modes, and refactor opportunities</span>
+                </div>
+              </div>
+              <div class="analysis-tag">Left Pane · Analysis Pass</div>
+            </div>
+
+            <div class="panel-body">
+              <div class="code-card">
+                <div class="code-block" id="claude-code">
+                  <div class="code-line active"><span class="ln">1</span><span><span class="kw">export async function</span> <span class="fn">runDeployment</span>(job, runner) {</span></div>
+                  <div class="code-line"><span class="ln">2</span><span>  <span class="kw">const</span> result = <span class="kw">await</span> runner.execute(job.steps);</span></div>
+                  <div class="code-line"><span class="ln">3</span><span>  <span class="kw">if</span> (!result.ok) {</span></div>
+                  <div class="code-line"><span class="ln">4</span><span>    <span class="kw">return</span> { status: <span class="str">"retry"</span>, reason: result.error };</span></div>
+                  <div class="code-line"><span class="ln">5</span><span>  }</span></div>
+                  <div class="code-line"><span class="ln">6</span><span>  <span class="kw">return</span> publishArtifacts(result.output);</span></div>
+                  <div class="code-line"><span class="ln">7</span><span>}</span></div>
+                </div>
+              </div>
+
+              <div class="live-caption">
+                <span><span class="status-pulse"></span>Live reasoning feed</span>
+                <span>Architecture + reliability</span>
+              </div>
+
+              <div class="stream" id="claude-stream" aria-live="polite"></div>
+
+              <div class="panel-footer">
+                <div class="chip green">Hot path mapping</div>
+                <div class="chip blue">Retry semantics</div>
+                <div class="chip purple">Concurrency risk</div>
+              </div>
+            </div>
+          </article>
+
+          <article class="ai-panel">
+            <div class="panel-top">
+              <div class="panel-id">
+                <div class="panel-icon codex">CX</div>
+                <div class="panel-name">
+                  <strong>Codex gpt-5.4</strong>
+                  <span>Reviewing edge cases, implementation safety, tests, and patchability</span>
+                </div>
+              </div>
+              <div class="analysis-tag">Right Pane · Review Pass</div>
+            </div>
+
+            <div class="panel-body">
+              <div class="code-card">
+                <div class="code-block" id="codex-code">
+                  <div class="code-line active"><span class="ln">1</span><span><span class="kw">export async function</span> <span class="fn">runDeployment</span>(job, runner) {</span></div>
+                  <div class="code-line"><span class="ln">2</span><span>  <span class="kw">const</span> result = <span class="kw">await</span> runner.execute(job.steps);</span></div>
+                  <div class="code-line"><span class="ln">3</span><span>  <span class="kw">if</span> (!result.ok) {</span></div>
+                  <div class="code-line"><span class="ln">4</span><span>    <span class="kw">return</span> { status: <span class="str">"retry"</span>, reason: result.error };</span></div>
+                  <div class="code-line"><span class="ln">5</span><span>  }</span></div>
+                  <div class="code-line"><span class="ln">6</span><span>  <span class="kw">return</span> publishArtifacts(result.output);</span></div>
+                  <div class="code-line"><span class="ln">7</span><span>}</span></div>
+                </div>
+              </div>
+
+              <div class="live-caption">
+                <span><span class="status-pulse"></span>Live reasoning feed</span>
+                <span>Testing + implementation</span>
+              </div>
+
+              <div class="stream" id="codex-stream" aria-live="polite"></div>
+
+              <div class="panel-footer">
+                <div class="chip green">Patch planning</div>
+                <div class="chip blue">Test coverage</div>
+                <div class="chip purple">Regression scan</div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <div class="section-grid">
+        <section class="workflow-card">
+          <div class="section-label">
+            <span class="status-pulse"></span>
+            Workflow Diagram
+          </div>
+
+          <p class="flow-string">User → Claude Code → [Claude Sonnet 4.6 + Codex gpt-5.4] → Combined Output</p>
+
+          <div class="workflow-track">
+            <div class="flow-node user">
+              <strong>User</strong>
+              <p>One prompt. One terminal. One problem to solve.</p>
+            </div>
+            <div class="flow-node terminal">
+              <strong>Claude Code</strong>
+              <p>Orchestrates context, tools, file access, and the live multi-model session.</p>
+            </div>
+            <div class="flow-node">
+              <strong>Dual AI Core</strong>
+              <div class="dual-stack">
+                <div class="dual-model">Claude Sonnet 4.6 <span>analysis</span></div>
+                <div class="dual-model">Codex gpt-5.4 <span>review</span></div>
+              </div>
+            </div>
+            <div class="flow-node output">
+              <strong>Combined Output</strong>
+              <p>Merged reasoning, sharper patches, fewer misses, faster iteration.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="stats-card">
+          <div class="section-label">
+            <span class="status-pulse"></span>
+            Session Stats
+          </div>
+          <div class="stats-grid">
+            <div class="stat">
+              <span class="stat-value">2</span>
+              <div class="stat-label">2 AI Models</div>
+            </div>
+            <div class="stat">
+              <span class="stat-value">1</span>
+              <div class="stat-label">1 Session</div>
+            </div>
+            <div class="stat">
+              <span class="stat-value">10x</span>
+              <div class="stat-label">10x Productivity</div>
+            </div>
+          </div>
+          <p class="stat-note">
+            The effect is not just more output. It is division of labor: one model expands the solution space while the
+            other aggressively validates implementation quality in parallel.
+          </p>
+          <div class="bottom-note">
+            <strong>LinkedIn-ready framing:</strong> a single screenshot tells the story instantly. One terminal window,
+            two frontier models, visibly working the same code from different angles, inside a workflow that feels
+            operational instead of hypothetical.
+          </div>
+        </section>
+      </div>
+
+      <div class="footer-line">
+        <span>Claude Code · Multi-model execution surface</span>
+        <span>Single-file HTML · Inline CSS/JS · No dependencies beyond fonts</span>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const feedDefinitions = [
+      {
+        id: "claude-stream",
+        role: "claude",
+        prompt: "claude>",
+        delay: 280,
+        lines: [
+          "Loading repo context and tracing deployment execution path...",
+          "Observed retry branch returns early without recording failure metadata.",
+          "Potential blind spot: publishArtifacts(result.output) assumes non-empty output on all success cases.",
+          "I would add an invariant around result.output plus structured telemetry on the retry path.",
+          "Architecture note: runner.execute(job.steps) is the dominant latency edge in this function.",
+          "Recommendation: keep retry decision close to execution, but separate publish side effects for clarity."
+        ]
+      },
+      {
+        id: "codex-stream",
+        role: "codex",
+        prompt: "codex>",
+        delay: 340,
+        lines: [
+          "Reviewing implementation details against likely regression points...",
+          "If result.ok is false, tests should assert both retry status and reason propagation.",
+          "I would add a guard for empty result.output before publishArtifacts(result.output).",
+          "Suggested patch shape is small: preserve control flow, add validation, extend tests around failure cases.",
+          "Scanning for practical risk: current function does not distinguish transient vs terminal runner errors.",
+          "Outcome: low-diff patch, better safety, clearer tests, no behavioral ambiguity."
+        ]
+      }
+    ];
+
+    const codeGroups = [
+      document.querySelectorAll("#claude-code .code-line"),
+      document.querySelectorAll("#codex-code .code-line")
+    ];
+
+    function sleep(ms) {
+      return new Promise((resolve) => window.setTimeout(resolve, ms));
+    }
+
+    function randomBetween(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    async function typeLine(target, role, prompt, text) {
+      const row = document.createElement("div");
+      row.className = `terminal-line ${role}`;
+      row.innerHTML = `
+        <span class="stamp">${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</span>
+        <span class="prompt">${prompt}</span>
+        <span class="message"></span>
+      `;
+
+      const message = row.querySelector(".message");
+      target.appendChild(row);
+      target.scrollTop = target.scrollHeight;
+
+      for (const char of text) {
+        message.textContent += char;
+        target.scrollTop = target.scrollHeight;
+        await sleep(randomBetween(9, 22));
+      }
+
+      const cursor = document.createElement("span");
+      cursor.className = "cursor";
+      cursor.textContent = "▌";
+      message.appendChild(cursor);
+      await sleep(randomBetween(450, 900));
+      cursor.remove();
+
+      while (target.children.length > 7) {
+        target.removeChild(target.firstElementChild);
+      }
+    }
+
+    async function runFeed(definition) {
+      const target = document.getElementById(definition.id);
+      const systemRow = document.createElement("div");
+      systemRow.className = "terminal-line system";
+      systemRow.innerHTML = `
+        <span class="stamp">00:00:00</span>
+        <span class="prompt">*</span>
+        <span class="message">Session attached. Streaming ${definition.role === "claude" ? "analysis" : "review"} output...</span>
+      `;
+      target.appendChild(systemRow);
+
+      await sleep(definition.delay);
+
+      let loopIndex = 0;
+      while (true) {
+        const line = definition.lines[loopIndex % definition.lines.length];
+        await typeLine(target, definition.role, definition.prompt, line);
+        loopIndex += 1;
+        await sleep(randomBetween(260, 720));
+      }
+    }
+
+    function cycleCodeHighlights() {
+      let index = 0;
+      window.setInterval(() => {
+        codeGroups.forEach((group) => {
+          group.forEach((line, lineIndex) => {
+            line.classList.toggle("active", lineIndex === index);
+          });
+        });
+        index = (index + 1) % 7;
+      }, 1500);
+    }
+
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      feedDefinitions.forEach((definition) => {
+        runFeed(definition);
+      });
+      cycleCodeHighlights();
+    } else {
+      document.getElementById("claude-stream").innerHTML = `
+        <div class="terminal-line claude"><span class="stamp">00:00:01</span><span class="prompt">claude&gt;</span><span class="message">Loading repo context and tracing deployment execution path...</span></div>
+        <div class="terminal-line claude"><span class="stamp">00:00:02</span><span class="prompt">claude&gt;</span><span class="message">Observed retry branch returns early without recording failure metadata.</span></div>
+      `;
+      document.getElementById("codex-stream").innerHTML = `
+        <div class="terminal-line codex"><span class="stamp">00:00:01</span><span class="prompt">codex&gt;</span><span class="message">Reviewing implementation details against likely regression points...</span></div>
+        <div class="terminal-line codex"><span class="stamp">00:00:02</span><span class="prompt">codex&gt;</span><span class="message">Suggested patch shape is small: preserve control flow, add validation, extend tests.</span></div>
+      `;
+    }
+  </script>
+</body>
+</html>
